@@ -352,6 +352,13 @@ class Session:
     def _default_encoding():
         """未协商 UTF-8 时使用 Windows 系统 ANSI 代码页（简体中文为 cp936/GBK），
         以兼容资源管理器等老客户端的“裸 GBK”行为；FileZilla 等会先发 OPTS UTF8 ON 切到 UTF-8。"""
+        override = (os.environ.get("STEADYFTP_DEFAULT_ENCODING") or "").strip()
+        if override:
+            try:
+                "测试".encode(override)
+                return override
+            except (LookupError, UnicodeEncodeError):
+                pass
         if os.name == "nt":
             try:
                 import ctypes

@@ -3,6 +3,7 @@
 ## v1.3.3
 
 - 全面修订控制面板帮助文案、界面标签、README 与使用说明，去除场景限定的口语化表述，统一为通用、专业的说明（适用于任何同局域网访问场景）。
+- 测试套件显式使用 GBK 协议编码，避免在非中文系统 ANSI 代码页（例如英文 Windows 构建机）下因默认编码不同而失败；新增 `STEADYFTP_DEFAULT_ENCODING` 用于测试或特殊部署覆盖默认协议编码。
 - 新增 `scripts/sync_version.py`：版本号单一来源 `steadyftp/__init__.py`，一键同步到 `pyproject.toml`、`version_info.txt` 和页面静态版本号；`build.ps1` 会自动调用。
 - 补充版本迭代与发布流程文档；完善仓库忽略规则与行尾规则（`.gitignore`、`.gitattributes`）。
 

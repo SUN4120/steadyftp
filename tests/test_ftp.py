@@ -24,6 +24,8 @@ from steadyftp import config as cfgmod  # noqa: E402
 
 FTP_PORT = 22121
 ADMIN_PORT = 18686
+# 测试客户端固定按 GBK 收发中文文件名；显式指定默认协议编码，避免英文系统 ANSI 代码页导致用例失败
+os.environ["STEADYFTP_DEFAULT_ENCODING"] = "gbk"
 
 
 def sha(b):
