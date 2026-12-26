@@ -16,7 +16,7 @@
 
 ## 下载与使用
 
-1. 前往 [Releases](https://github.com/SUN4120/steadyftp/releases) 下载 `SteadyFTP-v1.3.3-win-x64.exe`，或下载便携压缩包 `SteadyFTP-v1.3.3-win-x64.zip`（解压后运行 `SteadyFTP.exe`）。
+1. 前往 [Releases](https://github.com/SUN4120/steadyftp/releases) 下载 `SteadyFTP.exe`，或下载便携压缩包 `SteadyFTP-v1.3.3-win-x64.zip`（解压后运行 `SteadyFTP.exe`）。
 2. 双击运行，将打开控制面板；关闭窗口后程序继续驻留系统托盘，右键托盘图标可重新打开面板或退出。
 3. 点击「选择文件夹…」指定共享目录，点击「复制链接」获取访问地址，并提供给需要访问的设备；若开启密码访问，同时提供用户名与密码。
 4. 默认访问地址形如 `ftp://192.168.x.x/`，端口 21。访问端建议使用 FileZilla Client 或 WinSCP 打开。

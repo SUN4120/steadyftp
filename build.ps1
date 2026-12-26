@@ -37,7 +37,7 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
 $exe = "dist\SteadyFTP.exe"
 $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-"$hash  SteadyFTP-v$Version-win-x64.exe" | Set-Content -Encoding ascii "dist\SHA256SUMS.txt"
+"$hash  SteadyFTP.exe" | Set-Content -Encoding ascii "dist\SHA256SUMS.txt"
 
 # Portable zip: exe + docs
 $stage = "build\package"
