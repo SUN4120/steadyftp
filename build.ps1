@@ -18,6 +18,10 @@ if (-not $SkipTests) {
 if (Test-Path "build") { Remove-Item -Recurse -Force "build" }
 if (Test-Path "dist") { Remove-Item -Recurse -Force "dist" }
 
+Write-Host "Syncing version metadata..."
+python scripts\sync_version.py
+if ($LASTEXITCODE -ne 0) { throw "Version sync failed" }
+
 Write-Host "Building single-file portable executable..."
 python -m PyInstaller --noconfirm --clean --onefile --noconsole `
     --name SteadyFTP `

@@ -23,6 +23,8 @@ from .ftp_core import FtpServer, local_ipv4_interfaces, local_ipv4_networks, pri
 APP_NAME = "稳传 FTP"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = "SteadyFTPServer"
+# 定时维护到点时若仍有人在使用：不打断，改为多少秒后重试（而不是再等一整个间隔）
+MAINT_RETRY_SEC = 60
 
 log = logging.getLogger("steadyftp")
 
@@ -120,9 +122,20 @@ class App:
         self.tray_icon = None
         self.admin_server = None
         self.exit_event = threading.Event()
-        self.last_maint_check = time.time()
+        now = time.time()
+        self.last_maint_check = now
+        self.next_maint_check = now + self._maint_interval()
         self.last_auto_restart = None
+        self.last_maint_result = None
+        self.last_maint_busy = 0
         self._maint_thread = None
+
+    def _maint_interval(self):
+        try:
+            minutes = int(self.cfg.get("auto_refresh_minutes", 30))
+        except (TypeError, ValueError):
+            minutes = 30
+        return max(1, minutes) * 60
 
     # ---- server lifecycle ----
     def start_server(self):
@@ -133,6 +146,12 @@ class App:
                 self.server = FtpServer(self.cfg, self.log_dir)
                 self.server.start()
                 self.last_error = None
+                # 从本次启动/重启起重新计算下一次定时维护时间
+                now = time.time()
+                self.last_maint_check = now
+                self.next_maint_check = now + self._maint_interval()
+                self.last_maint_result = None
+                self.last_maint_busy = 0
                 return True, None
             except Exception as exc:
                 self.last_error = str(exc)
@@ -171,37 +190,48 @@ class App:
 
     def maintenance_tick(self, now=None):
         """执行一次定时维护判断（可传入 now 便于测试）。
+
         规则：每 auto_refresh_minutes 分钟检查一次；到点时若服务正在运行且没有任何连接在使用，
-        就重启 FTP 服务重置状态；若仍有连接/传输，则本轮跳过，等下一次检查。
+        就重启 FTP 服务重置状态。若检查时仍有连接/传输，不打断用户，改为约 1 分钟后重试，
+        所有连接断开、服务空闲后立即重启，而不是再等一整个间隔。
         返回动作标记：disabled / not_due / stopped / busy / restarted / failed。
         """
         now = time.time() if now is None else float(now)
         if not self.cfg.get("auto_refresh_enabled", True):
             return "disabled"
-        interval = max(1, int(self.cfg.get("auto_refresh_minutes", 30))) * 60
-        last = self.last_maint_check
-        if last is None:
-            self.last_maint_check = now
-            return "not_due"
-        if now - last < interval:
+        interval = self._maint_interval()
+        if self.next_maint_check is None:
+            self.next_maint_check = (self.last_maint_check or now) + interval
+        if now < self.next_maint_check:
             return "not_due"
         self.last_maint_check = now
         srv = self.server
         if not srv.is_running():
+            self.next_maint_check = now + interval
+            self.last_maint_result = "stopped"
+            self.last_maint_busy = 0
             return "stopped"
         with srv._lock:
             active = [s for s in srv.sessions.values() if not s.closed]
         if active:
-            log.info("MAINT 定时检查：仍有 %d 个连接在使用，跳过本次重启（%d 分钟后再检查）",
-                     len(active), interval // 60)
+            retry = min(MAINT_RETRY_SEC, interval)
+            self.next_maint_check = now + retry
+            self.last_maint_result = "busy"
+            self.last_maint_busy = len(active)
+            log.info("MAINT 定时检查：仍有 %d 个连接在使用，暂不重启（%d 秒后重试）", len(active), retry)
             return "busy"
         uptime = now - (srv.started_at or now)
         log.info("MAINT 定时检查：当前无人使用（服务已连续运行 %.0f 分钟），自动重启 FTP 服务以释放状态", uptime / 60)
         ok, err = self.restart_server()
         self.last_auto_restart = time.time()
         if ok:
+            self.last_maint_result = "restarted"
+            self.last_maint_busy = 0
             log.info("MAINT 自动重启完成，FTP 服务状态已重置")
             return "restarted"
+        self.last_maint_result = "failed"
+        self.last_maint_busy = 0
+        self.next_maint_check = time.time() + min(MAINT_RETRY_SEC, interval)
         log.error("MAINT 自动重启失败：%s", err)
         return "failed"
 
@@ -317,7 +347,7 @@ class App:
         root_files, root_bytes = self._root_stats()
         maint_enabled = bool(self.cfg.get("auto_refresh_enabled", True))
         maint_minutes = max(1, int(self.cfg.get("auto_refresh_minutes", 30)))
-        next_check = (self.last_maint_check + maint_minutes * 60) if (maint_enabled and self.last_maint_check) else None
+        next_check = self.next_maint_check if (maint_enabled and self.next_maint_check) else None
         return {
             "app": APP_NAME,
             "version": VERSION,
@@ -342,6 +372,9 @@ class App:
                 "last_check": self.last_maint_check,
                 "last_restart": self.last_auto_restart,
                 "next_check": next_check,
+                "last_result": self.last_maint_result,
+                "busy_sessions": self.last_maint_busy,
+                "retry_sec": min(MAINT_RETRY_SEC, maint_minutes * 60),
             },
             "log_dir": self.log_dir,
             "admin_url": "http://127.0.0.1:%d/" % int(self.cfg["admin_port"]),

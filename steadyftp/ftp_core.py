@@ -97,8 +97,8 @@ def _ip_rank(addr):
 
 
 def primary_lan_ip():
-    """给同事用的访问地址：优先真实家用/办公局域网段（192.168 > 10 > 172.16），
-    自动跳过代理 TUN 虚拟网卡，换网后自动跟着变。"""
+    """对外展示的访问地址：优先真实家用/办公局域网段（192.168 > 10 > 172.16），
+    自动跳过代理 TUN 虚拟网卡，更换网络后自动跟随变化。"""
     ifaces = local_ipv4_interfaces()
     if ifaces:
         return sorted(ifaces, key=lambda t: (_ip_rank(t[0]), t[0]))[0][0]

@@ -558,17 +558,18 @@ class TestMaintenance(AppHarness):
         self.assertTrue(ok, err)
         first_started = app.server.started_at
         self.assertEqual(app.maintenance_tick(), "not_due")
-        app.last_maint_check = time.time() - 31 * 60
+        app.next_maint_check = time.time() - 1
         self.assertEqual(app.maintenance_tick(), "restarted")
         self.assertIsNotNone(app.last_auto_restart)
         self.assertGreaterEqual(app.server.started_at, first_started)
         self.assertTrue(app.server.is_running())
         # 重启后仍能正常服务
         c = ftplib.FTP(); c.encoding = "gbk"; c.connect("127.0.0.1", 22160, timeout=10); c.login("u", "pppp"); c.quit()
-        # 刚重启过，还没到下一次检查
+        # 刚重启过，还没到下一次检查（重新计时 30 分钟）
         self.assertEqual(app.maintenance_tick(), "not_due")
+        self.assertGreater(app.next_maint_check, time.time() + 29 * 60)
 
-    def test_busy_skips_restart(self):
+    def test_busy_retries_soon_then_restarts_when_idle(self):
         app = self.make_app()
         ok, err = app.start_server()
         self.assertTrue(ok, err)
@@ -576,31 +577,52 @@ class TestMaintenance(AppHarness):
         class FakeSession:
             closed = False
             peer_ip = "127.0.0.1"
+            user = "u"
+            authed = True
+            cwd = "/"
+            started = time.time()
+            bytes_sent = 0
         app.server.sessions[1] = FakeSession()
         try:
-            app.last_maint_check = time.time() - 31 * 60
+            app.next_maint_check = time.time() - 1
             self.assertEqual(app.maintenance_tick(), "busy")
             self.assertEqual(app.server.started_at, first_started)
             self.assertIsNone(app.last_auto_restart)
+            # 关键：有人使用时不打断，但只等约 60 秒重试，而不是再等一整个 30 分钟
+            wait = app.next_maint_check - time.time()
+            self.assertGreater(wait, 50)
+            self.assertLessEqual(wait, 61)
+            self.assertEqual(app.status()["maintenance"]["last_result"], "busy")
+            self.assertEqual(app.status()["maintenance"]["busy_sessions"], 1)
+            self.assertEqual(app.status()["maintenance"]["retry_sec"], 60)
         finally:
             app.server.sessions.pop(1, None)
+        # 对方断开后，到重试点立即重启
+        app.next_maint_check = time.time() - 1
+        self.assertEqual(app.maintenance_tick(), "restarted")
+        self.assertIsNotNone(app.last_auto_restart)
+        self.assertEqual(app.status()["maintenance"]["last_result"], "restarted")
+        self.assertEqual(app.status()["maintenance"]["busy_sessions"], 0)
 
     def test_disabled_and_minutes_change(self):
         app = self.make_app(auto_refresh_enabled=False)
         ok, err = app.start_server()
         self.assertTrue(ok, err)
-        app.last_maint_check = time.time() - 9999
+        app.next_maint_check = time.time() - 9999
         self.assertEqual(app.maintenance_tick(), "disabled")
         ok, err = app.apply_config({"auto_refresh_enabled": True, "auto_refresh_minutes": 5})
         self.assertTrue(ok, err)
         self.assertEqual(app.cfg["auto_refresh_minutes"], 5)
         self.assertTrue(app.cfg["auto_refresh_enabled"])
         self.assertEqual(app.public_config()["auto_refresh_minutes"], 5)
-        app.last_maint_check = time.time() - 6 * 60
+        # 保存并生效重启服务后，维护重新计时（5 分钟）
+        self.assertGreater(app.next_maint_check, time.time() + 4 * 60)
+        app.next_maint_check = time.time() - 1
         self.assertEqual(app.maintenance_tick(), "restarted")
         st = app.status()["maintenance"]
         self.assertTrue(st["enabled"]); self.assertEqual(st["minutes"], 5)
         self.assertIsNotNone(st["last_restart"]); self.assertIsNotNone(st["next_check"])
+        self.assertGreater(st["next_check"], time.time() + 4 * 60)
 
 
 class TestUserOps(AppHarness):
@@ -611,11 +633,11 @@ class TestUserOps(AppHarness):
         self.assertEqual(app.user_op({"op": "add", "name": "x" * 33, "password": "abcd"}), (False, "用户名最长 32 位"))
         self.assertEqual(app.user_op({"op": "add", "name": "ok", "password": "123"}), (False, "密码至少 4 位"))
         self.assertEqual(app.user_op({"op": "add", "name": "u", "password": "abcd"}), (False, "用户名已存在"))
-        self.assertEqual(app.user_op({"op": "add", "name": "新同事", "password": "abcd"}), (True, None))
-        self.assertEqual([u["name"] for u in app.cfg["users"]], ["u", "新同事"])
+        self.assertEqual(app.user_op({"op": "add", "name": "新用户", "password": "abcd"}), (True, None))
+        self.assertEqual([u["name"] for u in app.cfg["users"]], ["u", "新用户"])
         # 不允许删光账号（未开启匿名时）
         self.assertEqual(app.user_op({"op": "del", "name": "u"}), (True, None))
-        ok, err = app.user_op({"op": "del", "name": "新同事"})
+        ok, err = app.user_op({"op": "del", "name": "新用户"})
         self.assertFalse(ok)
         self.assertIn("至少需要保留一个账号", err)
 

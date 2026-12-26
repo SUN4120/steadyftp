@@ -99,6 +99,8 @@ tr:last-child td{border-bottom:none}
 .inlinefield{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
 .inlinefield input{width:84px;text-align:center;padding:5px 8px}
 .maintinfo{color:var(--muted);font-size:12.5px;margin-top:8px;line-height:1.7}
+.maintinfo div:first-child{color:#4c5a72}
+.maintinfo div + div{margin-top:2px}
 .userrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f0f2f7;flex-wrap:wrap}
 .userrow:last-child{border-bottom:none}
 .userrow .uname{font-weight:600;min-width:90px}
@@ -163,7 +165,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:22px;lin
 
   <!-- 访问地址 -->
   <section class="card hero">
-    <div class="label">发给同事的访问地址</div>
+    <div class="label">访问地址</div>
     <div class="urlrow">
       <div class="url" id="urlbox">ftp://…</div>
       <button class="primary big" onclick="copyUrl()">复制链接</button>
@@ -188,7 +190,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:22px;lin
   <!-- 权限与访问 -->
   <section class="card">
     <h2>访问权限</h2>
-    <div class="subhead">同事可以</div>
+    <div class="subhead">访问者可以</div>
     <div class="permrow">
       <label class="chk locked"><input type="checkbox" id="p_download" checked disabled> 下载文件（始终允许）</label>
       <label class="chk"><input type="checkbox" id="p_upload" onchange="autosave()"> 上传文件</label>
@@ -280,7 +282,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:22px;lin
     <div id="usermsg" class="msg" style="margin-top:10px"></div>
   </section>
 
-  <footer>稳传 FTP <span id="ver">v1.3.0</span> · © 2026 SUN4120 · MIT License · 关闭本窗口后服务继续在系统托盘运行<br>
+  <footer>稳传 FTP <span id="ver">v1.3.3</span> · © 2026 SUN4120 · MIT License · 关闭本窗口后服务继续在系统托盘运行<br>
     <button class="logdot" id="logdot" onclick="openLogModal()" title="查看运行日志"><span class="d"></span>日志</button>
   </footer>
 </div>
@@ -314,62 +316,62 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:22px;lin
     <div class="dlg-body help">
       <h3>快速上手</h3>
       <ul>
-        <li>标题旁的开关就是服务总开关：绿色「运行中」= 正在提供访问，点一下变成红色「已停止」，再点一下恢复；<b>不用退出程序</b>。停止期间同事无法访问，有连接正在使用时停止会先弹确认。</li>
-        <li>点「复制链接」，把访问地址发给同事；如果开启了密码访问，把用户名和密码一并告知。</li>
-        <li>换项目时点「选择文件夹…」选新的目录，自动生效，链接不变。</li>
-        <li>首页的「实时连接」每 2.5 秒自动刷新，显示当前谁在连、在哪个目录、本次传了多少数据；没人使用时为空表，可以不管它。</li>
-        <li>关闭本窗口不会停止服务，程序在右下角托盘继续运行；右键托盘图标可重新打开控制面板或退出。</li>
+        <li>标题旁的开关为服务总开关：绿色「运行中」表示正在提供服务，点击后变为红色「已停止」，再次点击恢复；<b>无需退出程序</b>。停止期间所有客户端连接都会被拒绝，若存在活动连接，停止前会弹窗确认。</li>
+        <li>点击「复制链接」获取访问地址，并提供给需要取文件的人员；如已开启密码访问，请同时告知对应的用户名和密码。</li>
+        <li>需要更换共享目录时，点击「选择文件夹…」选择目标文件夹，保存后自动生效，访问地址保持不变。</li>
+        <li>「实时连接」区域每 2.5 秒自动刷新，显示当前连接的来源 IP、账号、所在目录、连接时长及本次已发送字节数；无连接时为空。</li>
+        <li>关闭本窗口不会停止服务，程序继续驻留系统托盘；右键托盘图标可重新打开控制面板或退出。</li>
       </ul>
 
-      <h3>同事怎么取文件</h3>
+      <h3>连接与文件获取</h3>
       <ul>
-        <li>推荐用 <b>FileZilla Client</b> 或 <b>WinSCP</b>：地址栏填 <code>ftp://本机IP/</code>，免密时用户名填 <code>anonymous</code>、密码随便填；开启密码访问后填对应账号密码。</li>
-        <li>Windows 资源管理器也能打开该地址，但不建议反复用它下载：资源管理器会缓存旧文件，可能出现“文件名对、内容还是旧图/同一张”。遇到时关掉窗口重开、按 F5，或清掉 <code>INetCache</code> 缓存。</li>
-        <li>文件夹内容变了<b>不用重启服务</b>：服务每次请求都实时读磁盘，同事刷新目录、重新下载就能拿到最新内容；已经下载到本地的副本不会自动更新，需要重新下载覆盖。正在下载时文件被替换，本次拿到的仍是完整的旧版本，不会串文件。</li>
+        <li>推荐使用 <b>FileZilla Client</b> 或 <b>WinSCP</b>：地址栏填写 <code>ftp://本机IP/</code>；匿名访问时用户名为 <code>anonymous</code>、密码任意填写；开启密码访问后填写对应账号与密码。</li>
+        <li>Windows 资源管理器也可打开该地址，但不建议用于重复下载：资源管理器会缓存已下载文件，可能显示旧版本内容。遇到时关闭窗口重新打开、按 F5 刷新，或清理 <code>INetCache</code> 缓存。</li>
+        <li>文件夹内容变更后<b>无需重启服务</b>：每次请求均实时读取磁盘，访问端刷新目录或重新下载即可获取最新内容；已下载到本地的副本不会自动更新，需重新下载覆盖。下载过程中文件被替换时，本次传输仍为完整的旧版本，不会拼接或串文件。</li>
       </ul>
 
       <h3>保存与生效规则</h3>
       <ul>
-        <li>权限勾选项（上传、删除、改名、新建文件夹）、局域网开关、开机自启、自动维护：改动后<b>立即自动生效</b>。</li>
-        <li>更换共享文件夹、设置或修改密码、改端口等需要点<b>「保存并生效」</b>。</li>
-        <li>开启“需要用户名和密码才能访问”后，默认账号 <code>share</code>，初始密码写在程序目录的 <code>credentials.txt</code> 里；可在本页改密码，或在专业模式新建多个账号。</li>
+        <li>权限（上传、删除、改名、新建文件夹）、局域网访问开关、开机自启、自动维护：修改后<b>立即生效</b>。</li>
+        <li>更换共享文件夹、设置或修改密码、调整端口等：需点击<b>「保存并生效」</b>。</li>
+        <li>开启“需要用户名和密码才能访问”后，默认账号为 <code>share</code>，初始密码保存在程序目录的 <code>credentials.txt</code> 中；可在本页修改密码，或在专业模式添加多个账号。</li>
       </ul>
 
       <h3>访问范围与安全</h3>
       <ul>
-        <li>默认只允许本机和“与本机在同一局域网”的设备访问，外网、其他网段直接拒绝。</li>
-        <li>换 Wi-Fi、换网线、IP 变化时程序实时读取网卡与子网掩码，自动跟随新网段，访问地址也会自动更新，无需任何设置。</li>
-        <li>专业模式可关闭“自动允许本机所在局域网访问”，并手动填写额外允许的网段（每行一个，如 <code>10.0.0.0/24</code>）。</li>
-        <li>FTP 是明文协议，只适合在可信局域网内使用；不要在路由器上把 21 端口映射到公网。建议同时开启 Windows 防火墙（本程序自带访问控制，不依赖防火墙）。</li>
+        <li>默认仅允许本机及与本机处于同一局域网的设备访问，外网和其他网段直接拒绝。</li>
+        <li>网络环境变更（切换 Wi-Fi、更换网线、IP 变化）时，程序实时读取网卡与子网掩码并自动跟随新网段，访问地址同步更新，无需手动配置。</li>
+        <li>专业模式可关闭“自动允许本机所在局域网访问”，并手动指定额外允许的网段（每行一个，如 <code>10.0.0.0/24</code>）。</li>
+        <li>FTP 为明文协议，仅适用于可信局域网，请勿将 21 端口映射至公网。建议同时启用 Windows 防火墙（本程序自带访问控制，不依赖防火墙）。</li>
       </ul>
 
       <h3>自动维护</h3>
       <ul>
-        <li>默认开启：每隔 30 分钟检查一次，若当前没有任何连接在使用，就自动重启一次 FTP 服务，释放长时间运行可能残留的状态，避免“开一夜后取到旧内容”这类问题。</li>
-        <li>有同事正在连接或传输时不会打断，本轮跳过，下一次检查时再看是否空闲。</li>
-        <li>检查间隔可在专业模式改为 1–1440 分钟，也可以关闭。手动点「保存并生效」同样会重启服务并重置状态。</li>
+        <li>默认启用：每 30 分钟检查一次，若当前无任何活动连接，则自动重启一次 FTP 服务，释放长时间运行可能残留的状态。</li>
+        <li>检查时若有活动连接或传输任务，不会中断传输，本轮暂不重启并改为约 1 分钟后重试；所有连接断开、服务空闲后立即重启，无需等待完整周期。</li>
+        <li>检查间隔可在专业模式调整为 1–1440 分钟，也可关闭。手动点击「保存并生效」或「重启服务」后，维护计时重新开始。</li>
       </ul>
 
       <h3>日志与校验</h3>
       <ul>
-        <li>页面底部的小圆点「日志」就是日志入口，点一下可看最近 400 条完整日志（每 3 秒自动刷新，也可打开日志文件夹）；日志文件在 <code>logs\ftp.log</code>，按天切分。</li>
-        <li>每次下载、上传都会记录来源、路径、字节数、耗时和 <b>SHA-256</b> 校验值。怀疑内容不对时，把对方拿到文件的 SHA-256 与日志里对应那笔记录比对即可确认。</li>
+        <li>页面底部的小圆点「日志」为日志入口，点击可查看最近 400 条日志（每 3 秒自动刷新，也可打开日志文件夹）；日志文件位于 <code>logs\ftp.log</code>，按天切分。</li>
+        <li>每次下载与上传均记录来源、路径、字节数、耗时及 <b>SHA-256</b> 校验值；如怀疑内容不符，可将文件的 SHA-256 与日志中对应记录比对确认。</li>
         <li>被拒绝的连接（421）会记录来源 IP 与原因，便于排查。</li>
       </ul>
 
       <h3>账号管理（专业模式）</h3>
       <ul>
-        <li>「已有账号」中每个账号有「改密码」「删除」；点「改密码」会生成一个随机新密码并显示在输入框里，可直接复制或改成自己的，点「保存」生效。</li>
-        <li>「新建账号」填用户名（不能为空、不能含空格、最长 32 位）和密码（至少 4 位），点「创建账号」；「随机」可生成强密码。</li>
-        <li>密码采用 PBKDF2 加盐哈希保存，配置文件里没有明文密码。开启密码访问时至少需要保留一个账号，不能全部删光。</li>
+        <li>「已有账号」中每个账号提供「改密码」「删除」；点击「改密码」会生成随机新密码并显示在输入框中，可直接复制或自行修改，点击「保存」生效。</li>
+        <li>「新建账号」填写用户名（不能为空、不能含空格、最长 32 位）和密码（至少 4 位），点击「创建账号」；「随机」可生成强密码。</li>
+        <li>密码以 PBKDF2 加盐哈希存储，配置文件中不含明文密码。开启密码访问时至少保留一个账号。</li>
       </ul>
 
       <h3>常见问题</h3>
       <ul>
-        <li><b>同事打不开链接？</b> 确认在同一局域网、页面显示“运行中”、地址和端口填写正确；查看日志里是否有 421 拒绝记录及原因。</li>
-        <li><b>取到的图都一样或还是旧图？</b> 让对方改用 FileZilla / WinSCP，或关掉资源管理器窗口重开并按 F5。服务端不会串文件。</li>
-        <li><b>改了文件夹内容要重启吗？</b> 不用。权限勾选立即生效；换共享目录、改密码、改端口等点「保存并生效」。</li>
-        <li><b>忘记密码？</b> 专业模式 → 账号管理 → 改密码；也可以先取消“需要用户名和密码才能访问”。</li>
+        <li><b>访问端无法连接？</b> 确认双方处于同一局域网、页面显示“运行中”、地址与端口填写正确；检查日志中是否有 421 拒绝记录及原因。</li>
+        <li><b>下载内容相同或为旧版本？</b> 建议访问端改用 FileZilla / WinSCP，或关闭资源管理器窗口后重新打开并按 F5 刷新。服务端每次请求独立读取文件，不会串文件。</li>
+        <li><b>修改文件夹内容后需要重启吗？</b> 不需要。权限选项立即生效；更换共享目录、修改密码、调整端口等点击「保存并生效」。</li>
+        <li><b>忘记密码？</b> 进入 专业模式 → 账号管理 → 改密码；也可先取消“需要用户名和密码才能访问”。</li>
       </ul>
 
       <div class="note">
@@ -377,7 +379,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:22px;lin
       </div>
 
       <h3>关于</h3>
-      <p>稳传 FTP <span id="aboutver">v1.3.0</span> · 作者 SUN4120 · MIT License<br>项目主页：<code>https://github.com/SUN4120/steadyftp</code></p>
+      <p>稳传 FTP <span id="aboutver">v1.3.3</span> · 作者 SUN4120 · MIT License<br>项目主页：<code>https://github.com/SUN4120/steadyftp</code></p>
       <p>单文件绿色版，解压即可运行；配置文件、日志和初始凭据都保存在程序同目录，不写系统目录。</p>
     </div>
     <div class="dlg-foot">
@@ -396,6 +398,7 @@ function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','
 function fmtBytes(n){ n=Number(n)||0; if(n<1024) return n+' B'; const u=['KB','MB','GB','TB']; let i=-1; do{n/=1024;i++;}while(n>=1024&&i<u.length-1); return n.toFixed(n>=100?0:1)+' '+u[i]; }
 function fmtDur(s){ s=Math.max(0,Math.floor(s)); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60; return (h?h+'小时 ':'')+(h||m?m+'分 ':'')+x+'秒'; }
 function fmtTime(ts){ if(!ts) return '-'; const d = new Date(ts*1000), p = n => String(n).padStart(2,'0'); return (d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+function fmtTimeS(ts){ if(!ts) return '-'; const d = new Date(ts*1000), p = n => String(n).padStart(2,'0'); return (d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2400); }
 
 async function api(path, body){
@@ -435,14 +438,29 @@ async function refreshStatus(){
     $('s_bytes').textContent = fmtBytes(st.bytes_served); $('s_fail').textContent = st.logins_fail ?? 0; $('s_rej').textContent = st.rejected ?? 0;
 
     const m = s.maintenance || {};
-    if(!m.enabled){ $('maintInfo').textContent = '自动维护已关闭'; }
+    const mbox = $('maintInfo');
+    if(!m.enabled){ mbox.textContent = '自动维护已关闭'; }
     else {
-      let t = '上次自动重启：' + (m.last_restart ? fmtTime(m.last_restart) : '尚未执行');
+      const r = m.last_result;
+      const labels = {
+        busy: '有 ' + (m.busy_sessions || 1) + ' 个连接在使用，未重启（不打断）',
+        restarted: '无人使用，已自动重启',
+        stopped: '服务处于停止状态，已跳过',
+        failed: '自动重启失败，稍后重试'
+      };
+      const restartTxt = m.last_restart ? fmtTimeS(m.last_restart) : '本次启动后尚未重启';
+      let nextTxt = '';
       if(m.next_check){
         const sec = Math.max(0, m.next_check - s.now);
-        t += ' · 下次检查：' + (sec < 60 ? '不到 1 分钟后' : '约 ' + Math.ceil(sec/60) + ' 分钟后');
+        if(r === 'busy' || r === 'failed'){
+          nextTxt = '约 1 分钟内重试';
+        } else {
+          nextTxt = '下次检查：' + (sec < 60 ? '不到 1 分钟后' : '约 ' + Math.ceil(sec/60) + ' 分钟后');
+        }
       }
-      $('maintInfo').textContent = t;
+      const l1 = `每 ${m.minutes} 分钟检查一次 · 上次自动重启：${restartTxt}` + (nextTxt ? ` · ${nextTxt}` : '');
+      const l2 = (r && labels[r]) ? `最近检查：${fmtTimeS(m.last_check)} · ${labels[r]}` : '';
+      mbox.innerHTML = `<div>${esc(l1)}</div>` + (l2 ? `<div>${esc(l2)}</div>` : '');
     }
 
     const tb = $('tb_sessions'), ss = s.sessions || [];
@@ -609,7 +627,7 @@ async function toggleService(){
   const wasRunning = lastStatus.running;
   if(wasRunning){
     const n = (lastStatus.sessions || []).length;
-    if(n > 0 && !confirm('当前有 ' + n + ' 个连接正在使用，停止后对方会断开，确定停止？')) return;
+    if(n > 0 && !confirm('当前有 ' + n + ' 个连接正在使用，停止后这些连接将被断开，确定停止？')) return;
   }
   svcBusy = true;
   try{
